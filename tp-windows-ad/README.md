@@ -50,3 +50,56 @@ tp-windows-ad/
 ```
 
 Les mots de passe du TP ne figurent pas dans ce dépôt.
+
+# Phase 1 : Active Directory, DNS et DHCP
+
+**Objectif :** promouvoir SRV-AD01 en contrôleur de domaine `batiplus.local`, faire fonctionner le DNS et distribuer les adresses par DHCP.
+
+## Réalisé
+
+| Étape | Résultat |
+|---|---|
+| Installation des rôles AD DS, DNS, DHCP, fichiers | Rôles actifs (capture `Preuve_de_l_installation_des_roles.png`) |
+| Promotion en contrôleur de domaine | Forêt `batiplus.local` créée |
+| Passage du hotspot au routeur MTN | SRV-AD01 : `192.168.1.250`, passerelle `192.168.1.1` |
+| DHCP du routeur désactivé | SRV-AD01 devient le seul serveur DHCP |
+| Autorisation du DHCP dans AD | Serveur autorisé |
+| Étendue `Reseau-Postes` | `192.168.1.210` à `192.168.1.220`, bail 8 h |
+| Test client Windows 11 | IP `192.168.1.210`, suffixe `batiplus.local` |
+
+## Configuration du DHCP
+
+- Plage : `192.168.1.210` à `192.168.1.220`, masque `255.255.255.0`
+- Option 003 (routeur) : `192.168.1.1`
+- Option 006 (DNS) : `192.168.1.250`
+- Option 015 (domaine) : `batiplus.local`
+- Adresses fixes hors plage : serveur `.250`, Ubuntu `.196`
+
+## Commandes utilisées
+
+| Commande | Rôle |
+|---|---|
+| `Remove-NetIPAddress` / `Remove-NetRoute` | Supprimer l'ancienne IP et l'ancienne route par défaut |
+| `New-NetIPAddress` | Définir l'IP fixe, le masque et la passerelle |
+| `Set-DnsClientServerAddress` | Définir le serveur DNS de la carte |
+| `ipconfig /registerdns` | Enregistrer la nouvelle IP dans le DNS |
+| `ipconfig /release` et `/renew` | Abandonner puis redemander une adresse DHCP |
+| `ipconfig /all` | Afficher la configuration complète (DHCP, DNS, suffixe) |
+| `nslookup batiplus.local` | Tester la résolution du domaine |
+| `Disable-NetAdapterBinding -ComponentID ms_tcpip6` | Désactiver l'IPv6 sur une carte |
+| `Restart-Service dhcpserver` | Redémarrer le service DHCP |
+
+## Problèmes rencontrés et leçons
+
+1. **Compte administrateur** : sur un Windows Server en français, le compte s'appelle `BATIPLUS\Administrateur`, pas `Administrator` comme dans le sujet.
+2. **« Réseau non identifié »** : après le changement de routeur, la VM gardait l'ancienne IP. Il a fallu reconfigurer IP, passerelle, DNS et nettoyer l'enregistrement DNS.
+3. **Ping OK mais DNS KO** : le client interrogeait un DNS IPv6 annoncé par le routeur (`fe80::1234`) au lieu du serveur. Diagnostic : `nslookup batiplus.local 192.168.1.250` répondait correctement, ce qui prouve que le serveur DNS était sain. Solution : désactiver l'IPv6 sur la carte Wi-Fi du client.
+4. **Dépendance du DHCP** : le serveur DHCP tourne dans une VM hébergée par un PC qui dépend de ce DHCP. Le PC hôte doit donc avoir une **IP fixe**. En entreprise, serveurs et équipements réseau sont en IP fixe, seuls les postes utilisent le DHCP.
+
+## Captures
+
+Voir `../phase0et1reseau/captures/Captures_des_modifications/`.
+
+## Limites du lab
+
+Le routeur n'a pas de carte SIM : pas d'Internet. Le redirecteur DNS vers `8.8.8.8` du sujet n'est donc pas testé.
