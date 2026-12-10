@@ -103,3 +103,34 @@ Voir `../phase0et1reseau/captures/Captures_des_modifications/`.
 ## Limites du lab
 
 Le routeur n'a pas de carte SIM : pas d'Internet. Le redirecteur DNS vers `8.8.8.8` du sujet n'est donc pas testé.
+
+
+# Phase 2 : annuaire et jonction au domaine
+
+**Objectif :** structurer l'annuaire (OU, groupes, utilisateurs) et joindre le poste Windows 11 au domaine `batiplus.local`.
+
+## Réalisé
+
+| Étape | Résultat |
+|---|---|
+| OU `BatiPlus` avec `Direction`, `Administration`, `Etudes`, `Postes` | Créées dans `dsa.msc` |
+| Groupes `GRP_Direction`, `GRP_Administration`, `GRP_Etudes` | Globaux, de sécurité |
+| 4 utilisateurs (`mlefevre`, `sbernard`, `cpetit`, `troux`) | Chacun dans son OU et son groupe |
+| Jonction du Windows 11 au domaine | Réussie avec `BATIPLUS\Administrateur` |
+| Rangement du PC dans l'OU `Postes` | Déplacé depuis le conteneur `Computers` |
+| Test des sessions | Connexions réussies avec les comptes du domaine |
+
+## Ce que j'ai compris
+
+- Une **OU** est un dossier de l'annuaire qui sert à ranger les objets et à leur appliquer des GPO.
+- On donne les droits aux **groupes**, jamais aux personnes.
+- Un PC dans `Computers` ne reçoit aucune GPO ciblée : on le range dans une OU.
+
+## Problèmes rencontrés
+
+1. **Heure de la VM** : elle affichait le 19/11 au lieu du 30/11, car la VM restaurée n'avait pas de source de temps. Kerberos refuse plus de 5 minutes d'écart. Correction avec `Set-Date`, puis contrôle avec `w32tm /stripchart`.
+2. **Format de date** : `Set-Date "30/11/2026"` échoue sur une console en anglais (format mois/jour). Le format ISO `2026-11-30 12:00:00` fonctionne partout.
+
+## Captures
+
+Voir `../phase2/captures/`.
